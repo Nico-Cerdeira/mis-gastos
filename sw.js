@@ -1,5 +1,5 @@
 // Service worker: permite abrir la app sin internet. Los datos van aparte (localStorage + Google).
-const CACHE = 'misgastos-20261116152816';
+const CACHE = 'misgastos-20261214131444';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
