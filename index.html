@@ -743,7 +743,7 @@ function confirmPay(sid) {
   const amount = parseNum($('#mAmt').value), date = $('#mDate').value || today(), reg = $('#mReg').checked;
   const pid = mk + '_' + sid; let expenseId = '';
   if (reg && amount > 0) { expenseId = 'e_' + uid(); put('expenses', { id: expenseId, date, amount, categoryId: s.categoryId, note: s.name, paymentId: pid }); }
-  put('payments', { id: pid, month: mk, serviceId: sid, amount, paid: true, paidDate: date, expenseId });
+  put('payments', { deleted: false, id: pid, month: mk, serviceId: sid, amount, paid: true, paidDate: date, expenseId });
   closeModal(); renderMain();
   toast(`${s.name} pagado${expenseId ? ' · gasto registrado' : ''}`);
 }
@@ -768,7 +768,7 @@ function payAmountModal(sid) {
 }
 function savePayAmount(sid) {
   const amount = parseNum($('#mAmt').value), pid = state.pMonth + '_' + sid, p = get('payments', pid);
-  put('payments', { id: pid, month: state.pMonth, serviceId: sid, amount, paid: !!p?.paid, paidDate: p?.paidDate || '', expenseId: p?.expenseId || '' });
+  put('payments', { deleted: false, id: pid, month: state.pMonth, serviceId: sid, amount, paid: !!p?.paid, paidDate: p?.paidDate || '', expenseId: p?.expenseId || '' });
   if (p?.expenseId && get('expenses', p.expenseId)) put('expenses', { id: p.expenseId, amount });
   closeModal(); renderMain();
 }
@@ -807,7 +807,7 @@ function saveService(id) {
   const rec = { id: id || 'svc_' + uid(), name, categoryId: $('#sCat').value, dueDay: Math.min(31, Math.max(0, parseInt($('#sDue').value) || 0)) };
   if (id) rec.inactive = $('#sInactive').checked; else rec.order = Math.max(-1, ...all('services').map(s => s.order)) + 1;
   put('services', rec);
-  if (!id) { const amt = parseNum($('#sAmt').value); put('payments', { id: state.pMonth + '_' + rec.id, month: state.pMonth, serviceId: rec.id, amount: amt, paid: false, paidDate: '', expenseId: '' }); }
+  if (!id) { const amt = parseNum($('#sAmt').value); put('payments', { deleted: false, id: state.pMonth + '_' + rec.id, month: state.pMonth, serviceId: rec.id, amount: amt, paid: false, paidDate: '', expenseId: '' }); }
   closeModal(); renderMain();
 }
 function moveItem(coll, id, d, filter = () => true) {
@@ -861,7 +861,7 @@ function vPresupuesto() {
     <div class="sec-title">Gasto de los últimos 6 meses</div>
     <div class="card">${chart}<div class="hint" style="padding:0 14px 12px;margin:0">Barra = gastado · línea punteada = presupuesto</div></div>`;
 }
-function setBudget(mk, catId, amount) { put('budgets', { id: mk + '_' + catId, month: mk, categoryId: catId, amount }); }
+function setBudget(mk, catId, amount) { put('budgets', { deleted: false, id: mk + '_' + catId, month: mk, categoryId: catId, amount }); }
 
 // ---------------------------------------------------------------- vista: AHORROS
 function vAhorros() {
@@ -1137,7 +1137,7 @@ function toast(msg, undo) {
 
 
 // ---------------------------------------------------------------- PIN de bloqueo (local, por dispositivo)
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 let locked = false, pinBuf = '', pinCtx = null;
 async function pinHash(pin, salt) {
   const txt = salt + ':' + pin;
@@ -1300,9 +1300,9 @@ const A = {
   saveSaving: el => {
     const m = +el.dataset.m, t = state.sTracker, a = $('#svIn').value.trim(), b = $('#svOut').value.trim();
     if (isNaN(evalExpr(a)) || isNaN(evalExpr(b))) { toast('Revisá los montos: usá solo números y + − × ÷'); return; }
-    put('savings', { id: `${t}_${state.sYear}_${m}`, trackerId: t, year: state.sYear, m, inExpr: a.replace(/^=/, ''), outExpr: b.replace(/^=/, ''), note: $('#svNote').value.trim() }); closeModal(); renderMain(); toast(`${MESES[m - 1]} guardado`);
+    put('savings', { deleted: false, id: `${t}_${state.sYear}_${m}`, trackerId: t, year: state.sYear, m, inExpr: a.replace(/^=/, ''), outExpr: b.replace(/^=/, ''), note: $('#svNote').value.trim() }); closeModal(); renderMain(); toast(`${MESES[m - 1]} guardado`);
   },
-  delSaving: el => { remove('savings', el.dataset.id); closeModal(); renderMain(); },
+  delSaving: el => { if (!confirm('¿Borrar los datos de este mes?')) return; remove('savings', el.dataset.id); closeModal(); renderMain(); },
   editTracker: el => trackerModal(el.dataset.id),
   saveTracker: el => { const name = $('#tName').value.trim(); if (!name) return; const id = el.dataset.id || 'trk_' + uid(); put('trackers', { id, name, currency: $('#tCur').value, ...(el.dataset.id ? {} : { order: all('trackers').length }) }); state.sTracker = id; closeModal(); renderMain(); },
   delTracker: el => { if (!confirm('¿Borrar este seguimiento y todos sus meses?')) return; const id = el.dataset.id; all('savings').filter(s => s.trackerId === id).forEach(s => remove('savings', s.id)); remove('trackers', id); closeModal(); renderMain(); },
